@@ -1,0 +1,519 @@
+PRODUCT REQUIREMENTS DOCUMENT
+Smart Placement Preparation Tracker
+SNIST Engineering College — Placement Cell
+Version 1.0  |  21 February 2026  |  Fullstack MVP
+Document Metadata
+Project Name
+Smart Placement Preparation Tracker
+Version
+1.0 — MVP
+Prepared For
+SNIST Placement Cell & Trainers
+Tech Stack
+React + Node.js + Express + MongoDB (MERN)
+Target Timeline
+5-Hour Development Sprint
+Document Status
+Draft — Ready for Development
+1. Executive Summary
+Engineering students preparing for campus placements at colleges like SNIST use multiple fragmented platforms — LeetCode for coding, aptitude books, soft-skill notes, and mock tests — making it impossible for trainers and placement coordinators to get a unified, real-time view of each student's readiness.
+The Smart Placement Preparation Tracker is a centralized full-stack web application that acts as the single source of truth for placement preparation. Students log daily activities across four key domains; trainers assign tasks and monitor individual and cohort-level analytics; and placement coordinators view readiness dashboards to identify students needing early intervention.
+This PRD defines the complete technical and functional blueprint to build a production-ready MVP within a 5-hour sprint using the MERN stack (MongoDB, Express, React, Node.js).
+2. Problem Statement
+2.1 Current Pain Points
+Students track preparation informally via WhatsApp notes or spreadsheets with no structured visibility into gaps or trends.
+Trainers cannot identify active vs. inactive students without manually collecting data from each student.
+Placement coordinators have no early-warning system to flag at-risk students before placement season.
+Mentoring remains generic rather than personalized due to absence of individual activity data.
+No accountability mechanism — students lack daily targets, streaks, or visible goals to stay motivated.
+2.2 Proposed Solution
+A lightweight, mobile-responsive MERN stack web application with role-based dashboards. By digitizing daily activity logging and surfacing insights via charts and analytics, the platform enables data-driven mentoring and student self-awareness — at zero cost and within a 5-hour development window.
+3. Goals & Success Metrics
+Goal
+Success Metric
+Students have a clear visual view of their preparation journey
+Activity charts update in real-time after logging; streak counter accurate
+Trainers can track performance and consistency
+Admin dashboard loads all student data in < 2 seconds
+Placement team can identify at-risk students early
+Inactive student filter correctly shows zero-activity-in-7-days students
+System is the single source of truth
+All data persists in MongoDB; no reliance on browser local storage for records
+MVP delivered in 5-hour sprint
+All core features functional; no paid APIs; responsive on mobile and desktop
+4. Target Users & Personas
+4.1 Student
+Engineering student (2nd–4th year) at SNIST actively preparing for campus placements.
+Logs daily coding problems solved, aptitude hours studied, core subjects revised, and soft-skill sessions completed.
+Wants visual feedback — charts, streaks, weak-area indicators — to self-correct preparation strategy.
+Primary device: Mobile browser (Chrome on Android); also uses desktop during lab sessions.
+4.2 Trainer / Admin
+Faculty trainer or placement cell staff responsible for guiding batches of 30–100 students.
+Assigns weekly tasks and goals (e.g., solve 10 array problems this week) and tracks completion rates across the batch.
+Needs to drill into any individual student's activity history to identify underperformers early.
+Primarily uses desktop browser for monitoring and analytics.
+4.3 Placement Coordinator (Post-MVP)
+Senior placement officer requiring a bird's-eye readiness report across all batches.
+Needs exportable summaries, readiness scores per student, and cohort-level comparison reports.
+5. Recommended Tech Stack
+Layer
+Technology
+Rationale
+Frontend
+React 18 + Vite
+Fast HMR dev server, component model, large ecosystem
+Styling
+Tailwind CSS
+Utility-first, responsive by default, no separate CSS files needed
+Charts
+Recharts
+Free React-native charting library — bar, pie, line charts out of box
+Backend
+Node.js + Express.js
+Lightweight REST API, minimal boilerplate, easy to set up in 30 min
+Database
+MongoDB + Mongoose
+Schema-flexible, perfect for activity log documents, Atlas free tier
+Authentication
+JWT + bcryptjs
+Stateless auth; JWT stored in localStorage; bcrypt for password hashing
+State Management
+React Context + useReducer
+Sufficient for MVP scope; avoids Redux complexity
+HTTP Client
+Axios
+Promise-based HTTP with interceptors for attaching JWT to every request
+Dev Environment
+Vite:5173 + Node:5000
+No deployment needed for 5-hour sprint — runs fully on localhost
+6. System Architecture
+6.1 Overview
+The application follows a standard 3-tier architecture with a clean separation between presentation, application, and data layers.
+Presentation Layer: React SPA served by Vite (port 5173). Houses all UI components, React Router v6 client-side routing, Recharts visualizations, and Axios API service calls.
+Application Layer: Express.js REST API (port 5000). Handles authentication, business logic, Mongoose ODM operations, and JSON responses with consistent { success, message, data } envelope.
+Data Layer: MongoDB database. Three primary collections — users, activities, tasks — all with createdAt/updatedAt timestamps via Mongoose.
+6.2 Recommended Folder Structure
+placement-tracker/
+├── client/                        # React Frontend (Vite)
+│   ├── src/
+│   │   ├── components/            # Reusable UI components
+│   │   │   ├── shared/            # Navbar, StatCard, CategoryBadge, Spinner
+│   │   │   ├── student/           # ActivityForm, ActivityList, Charts
+│   │   │   └── admin/             # StudentTable, TaskForm, Leaderboard
+│   │   ├── pages/                 # Route-level page components
+│   │   ├── context/               # AuthContext, ActivityContext
+│   │   ├── hooks/                 # useAuth, useActivities custom hooks
+│   │   ├── services/              # api.js (Axios instance + API calls)
+│   │   └── App.jsx                # Router configuration + ProtectedRoute
+├── server/                        # Node/Express Backend
+│   ├── models/                    # User.js, Activity.js, Task.js schemas
+│   ├── routes/                    # auth.js, activities.js, admin.js, tasks.js
+│   ├── middleware/                # authMiddleware.js (JWT verify + role check)
+│   ├── controllers/               # authController, activityController, adminController
+│   └── server.js                  # App entry point, DB connection, middleware setup
+├── .env                           # MONGO_URI, JWT_SECRET, PORT
+└── package.json                   # Root scripts (optional monorepo setup)
+7. Database Schema
+7.1 User Collection
+Field
+Type & Constraints
+Description
+_id
+ObjectId (auto)
+MongoDB primary key
+name
+String, required
+Full name of student or trainer
+email
+String, required, unique
+Login credential — used as username
+password
+String, required
+bcrypt-hashed — never stored plain text
+role
+Enum: student | admin
+Controls which dashboard is shown and which API routes are accessible
+rollNumber
+String, optional
+Student roll number (e.g., 21B81A0501) — not required for admins
+branch
+String, optional
+CSE, ECE, EEE, MECH, CIVIL, IT, etc.
+createdAt / updatedAt
+Date (auto)
+Managed automatically by Mongoose timestamps: true
+7.2 Activity Collection
+Field
+Type & Constraints
+Description
+_id
+ObjectId (auto)
+MongoDB primary key
+studentId
+ObjectId, ref: User, required
+Links activity to the student who logged it
+category
+Enum: Coding | Aptitude | Core | SoftSkills, required
+Domain of the activity
+description
+String, required, min 5 chars
+What the student did (e.g., Solved 3 DP problems on LeetCode)
+quantity
+Number, required, min 1, max 200
+Amount done — problems solved or hours/topics studied
+unit
+Enum: problems | hours | topics
+Unit matching the category; auto-suggested in form
+date
+Date, default: Date.now
+Date activity was performed — editable, cannot be future
+createdAt / updatedAt
+Date (auto)
+Managed by Mongoose timestamps
+7.3 Task Collection (Admin-Created Goals)
+Field
+Type & Constraints
+Description
+_id
+ObjectId (auto)
+MongoDB primary key
+title
+String, required
+Task name (e.g., Solve 10 Array problems this week)
+description
+String, optional
+Detailed instructions or resource links
+category
+Enum: Coding | Aptitude | Core | SoftSkills
+Which domain this task targets
+targetQuantity
+Number, required
+Goal target (e.g., 10 problems, 5 hours)
+unit
+Enum: problems | hours | topics
+Unit for targetQuantity
+deadline
+Date, required
+Due date — tasks with passed deadline shown as Expired
+createdBy
+ObjectId, ref: User
+Admin who created the task
+assignedTo
+String: all | rollNumber
+Assign to all students or a specific student by roll number
+createdAt / updatedAt
+Date (auto)
+Managed by Mongoose timestamps
+8. REST API Specification
+8.1 Authentication Routes — No Auth Required
+Method + Endpoint
+Request Body
+Response
+POST /api/auth/register
+{ name, email, password, role, rollNumber?, branch? }
+201: { token, user } | 400: validation error | 409: email exists
+POST /api/auth/login
+{ email, password }
+200: { token, user } | 401: invalid credentials
+GET /api/auth/me
+— (JWT in header)
+200: { user } | 401: unauthorized
+8.2 Activity Routes — JWT Required (Student Role)
+Method + Endpoint
+Params / Body
+Response
+POST /api/activities
+{ category, description, quantity, unit, date? }
+201: { activity } | 400: validation error
+GET /api/activities/mine
+Query: ?range=week|month|all (default: all)
+200: { activities: [...] }
+GET /api/activities/summary
+Query: ?range=week|month (default: all)
+200: { summary: { Coding: N, Aptitude: N, Core: N, SoftSkills: N } }
+GET /api/activities/streak
+—
+200: { streak: N } — consecutive days with activity
+DELETE /api/activities/:id
+—
+200: { message: deleted } | 403: not owner | 404: not found
+8.3 Admin Routes — JWT Required (Admin Role)
+Method + Endpoint
+Params / Body
+Response
+GET /api/admin/students
+Query: ?branch=CSE&status=inactive&search=name
+200: { students: [...] } with last active date and 7-day count
+GET /api/admin/students/:id/activities
+Query: ?range=week|month|all
+200: { student, activities: [...], summary }
+GET /api/admin/analytics
+—
+200: { totalStudents, activeToday, inactiveThisWeek, totalActivities, cohortSummary, leaderboard }
+POST /api/tasks
+{ title, description, category, targetQuantity, unit, deadline, assignedTo }
+201: { task }
+GET /api/tasks
+—
+200: { tasks: [...] } — students see all tasks; admin sees with completion stats
+DELETE /api/tasks/:id
+—
+200: { message: deleted } | 403: not admin | 404: not found
+9. Functional Requirements (Detailed)
+9.1 Authentication Module
+Registration form collects: Full Name, Email, Password (min 8 chars), Role (Student/Admin), Roll Number (students only, format validation), Branch.
+Login form: Email + Password. On success, JWT returned from server; stored in localStorage; user redirected to role-appropriate dashboard (/student/dashboard or /admin/dashboard).
+All pages except /login and /register are wrapped in a ProtectedRoute component that validates JWT presence and expiry. Expired/missing JWT redirects to /login.
+Logout: Clears JWT from localStorage, resets AuthContext state, redirects to /login.
+9.2 Student — Activity Logging
+Activity Log Form fields: Category (dropdown — Coding, Aptitude, Core Subjects, Soft Skills), Description (text input), Quantity (number), Unit (auto-filled based on category), Date (date picker, defaults to today).
+Category to Unit auto-mapping: Coding → problems, Aptitude → hours, Core Subjects → topics, Soft Skills → hours.
+Client-side validation: Quantity > 0 and <= 200; Description required (min 5 chars); Date cannot be future.
+On successful submit: Activity appears at top of the activity list immediately (optimistic UI or refetch). Success toast notification shown.
+Activity list shows last 30 days, sorted newest first, with category badge, description, quantity/unit, date, and a delete button.
+9.3 Student — Progress Dashboard
+Daily Progress Card: Count of activities logged today + total quantity across all categories.
+Streak Counter: Number of consecutive days with at least 1 activity. Resets to 0 if yesterday had no activity.
+Weekly Bar Chart (Recharts BarChart): X-axis = Mon–Sun of current week; Y-axis = total quantity logged per day. Different color per category (stacked bars).
+Category Pie/Donut Chart (Recharts PieChart): All-time category-wise percentage breakdown. Shows exact totals on hover.
+Category Progress Bars: For each of the 4 categories, a labeled progress bar comparing this week's logged total vs. a default weekly target (configurable by admin via tasks). Shows percentage complete.
+9.4 Student — Tasks View
+List of tasks assigned by admin, sorted by deadline (soonest first).
+Each task card shows: Title, Category badge, Target quantity + unit, Deadline, and an Active or Expired status pill.
+Expired tasks (deadline passed) are visually dimmed but still visible for reference.
+9.5 Admin — Task Management
+Create Task form: Title (required), Description, Category (dropdown), Target Quantity (number), Unit (auto-filled), Deadline (date picker), Assign To (All Students or specific roll number input).
+Task list shows all tasks with status pills and a delete button. Confirmation dialog before delete.
+Clicking a task shows a modal with: task details + count of students who have logged activities in that category since the task creation date.
+9.6 Admin — Student Monitoring
+Student Table columns: Name, Roll Number, Branch, Last Active Date, Total Activities (all-time), 7-Day Activity Count, Status (Active / Inactive).
+Active definition: At least 1 activity logged in the past 7 calendar days. Inactive students are highlighted with an amber/orange indicator row.
+Filters: By branch (dropdown), by status (Active/Inactive toggle), and a search box (name or roll number, client-side filtering).
+Clicking any student opens an individual student view showing: student info card + full activity log + same charts as student dashboard.
+9.7 Admin — Analytics Dashboard
+Summary Stat Cards (top row): Total Students, Active Students Today, Inactive This Week, Total Activities Logged.
+Cohort Bar Chart: Average quantity logged per category across all students for the current month.
+Leaderboard Table: Top 10 students ranked by total activities logged in the past 30 days. Shows rank, name, roll number, and total count.
+10. UI Page Map & Routing
+Route
+Page / Purpose
+/
+Landing page — app description, feature highlights, Login and Register CTAs
+/register
+Registration form — role selection (Student / Admin) with conditional fields
+/login
+Login form — email + password + redirect logic by role
+/student/dashboard
+Student home — stat cards, weekly bar chart, pie chart, streak badge, category progress bars
+/student/log
+Activity log form (top) + scrollable activity list (bottom) with delete
+/student/tasks
+Read-only list of tasks assigned by admin
+/admin/dashboard
+Admin analytics — summary cards, cohort bar chart, leaderboard table
+/admin/students
+Student list table with search, filters, and click-to-view
+/admin/students/:id
+Individual student profile — activity log + charts
+/admin/tasks
+Task list + create task form in a side panel or modal
+* (404)
+Not Found page with redirect button to appropriate dashboard
+11. React Component Breakdown
+11.1 Shared / Layout Components
+Navbar — Role-aware navigation links; shows student links or admin links based on AuthContext role; Logout button.
+ProtectedRoute — HOC that reads JWT from localStorage; decodes to check expiry; redirects to /login if invalid.
+StatCard — Reusable card displaying a numeric metric with label, value, optional icon, and optional color accent.
+LoadingSpinner — Full-page centered spinner for async data fetches; shown while Axios awaits API response.
+CategoryBadge — Color-coded pill for Coding (blue), Aptitude (green), Core (amber), SoftSkills (purple).
+Toast — Lightweight success/error notification using react-hot-toast or a custom implementation.
+11.2 Student-Specific Components
+ActivityForm — Controlled React form with validation; on submit calls POST /api/activities; resets on success.
+ActivityList — Renders a scrollable list of activity cards; each card has a CategoryBadge and delete button.
+WeeklyBarChart — Recharts BarChart; receives 7-day aggregated data from API; stacked by category.
+CategoryPieChart — Recharts PieChart; receives category summary totals; shows percentage labels on hover.
+StreakBadge — Displays flame icon + consecutive active days count; fetched from /api/activities/streak.
+ProgressBar — Displays a labeled bar for each category showing this week vs. target; percentage text shown.
+11.3 Admin-Specific Components
+StudentTable — Sortable, filterable table; uses client-side filtering on fetched student array; click row to navigate.
+CohortBarChart — Recharts BarChart showing average category totals across all students for current month.
+Leaderboard — Styled top-10 ranking table with rank badges (gold/silver/bronze for top 3).
+TaskForm — Controlled form for creating tasks; category dropdown auto-sets unit; deadline date picker.
+TaskCard — Shows task title, category badge, target, deadline, and Active/Expired status pill.
+12. Non-Functional Requirements
+Requirement
+Target
+Implementation Approach
+Page Load Time
+< 3s for all main pages
+Vite code splitting; lazy-load chart components; paginate activity list (30 per page)
+Responsive Design
+320px mobile to 1440px desktop
+Tailwind CSS responsive breakpoints (sm:, md:, lg:); hamburger nav on mobile
+Security — Auth
+JWT with 24h expiry; bcrypt passwords
+Set JWT expiresIn: '24h'; bcrypt saltRounds: 10; HTTPS in production
+Security — Routes
+Role-based API access
+authMiddleware checks JWT; adminMiddleware checks role === admin on all /api/admin routes
+Data Validation
+Client + Server both validate
+React form validation on submit; express-validator middleware on all POST/PATCH routes
+Data Persistence
+100% server-side MongoDB
+JWT only in localStorage; all business data in MongoDB with timestamps
+Error Handling
+Meaningful error messages
+Axios interceptors globally catch 401/500; server always returns { success, message, data }
+Accessibility
+WCAG 2.1 AA basics
+Semantic HTML5; aria-label on icon buttons; keyboard navigation for forms
+13. 5-Hour Development Sprint Plan
+Time Block
+Tasks to Complete
+End-of-Block Deliverable
+Hour 1
+0:00 – 1:00
+npm create vite client; npm init server; install all deps (express, mongoose, cors, bcryptjs, jsonwebtoken, express-validator, axios, recharts, tailwindcss); .env setup; MongoDB connection; basic Express server.js with /health route
+Both Vite (5173) and Node (5000) servers running; MongoDB connected; Tailwind configured
+Hour 2
+1:00 – 2:00
+User Mongoose model; POST /register + POST /login routes; bcrypt hashing; JWT generation; authMiddleware.js; AuthContext in React; /login and /register pages with forms; ProtectedRoute component; localStorage JWT storage
+End-to-end working login and registration with JWT; ProtectedRoute blocks unauthenticated access
+Hour 3
+2:00 – 3:00
+Activity Mongoose model; CRUD routes (POST, GET mine, GET summary, DELETE); ActivityForm component; ActivityList component; Student Dashboard skeleton with StatCards and streak; Axios service layer
+Student can log activities; activities appear in list; basic dashboard stat cards functional
+Hour 4
+3:00 – 4:00
+Recharts integration — WeeklyBarChart and CategoryPieChart; Admin routes (GET students, GET student/:id, GET analytics); StudentTable component; Individual student view; Task model and CRUD routes; TaskForm and TaskCard
+Charts rendering with live data; Admin can view student list and individual details; Task creation works
+Hour 5
+4:00 – 5:00
+Analytics dashboard (cohort chart, leaderboard); search/filter on student table; category ProgressBars; mobile responsive polish with Tailwind; error toasts; empty states; end-to-end flow testing all user stories; bug fixes
+Fully functional MVP; all acceptance criteria met; responsive on mobile; zero console errors
+14. Environment Setup & Dependencies
+14.1 Backend npm Packages
+express — HTTP server and routing framework
+mongoose — MongoDB ODM for schema definition and queries
+dotenv — Load .env variables into process.env
+bcryptjs — Password hashing with configurable salt rounds
+jsonwebtoken — JWT generation (sign) and verification (verify)
+express-validator — Middleware for validating and sanitizing request bodies
+cors — Cross-origin resource sharing middleware (allow Vite dev origin)
+nodemon (devDependency) — Auto-restart server on file save during development
+14.2 Frontend npm Packages
+react + react-dom — UI library core
+react-router-dom v6 — Declarative client-side routing with createBrowserRouter
+axios — HTTP client; configure baseURL + Authorization header interceptor
+recharts — BarChart, PieChart, LineChart, ResponsiveContainer components
+tailwindcss + postcss + autoprefixer — Utility CSS; configure in tailwind.config.js
+react-hot-toast (optional) — Zero-dependency toast notification system
+14.3 Environment Variables (.env in /server)
+MONGO_URI=mongodb://localhost:27017/placement-tracker
+JWT_SECRET=replace_with_a_strong_random_secret_key_32chars
+PORT=5000
+NODE_ENV=development
+15. Acceptance Criteria (Definition of Done)
+Feature
+Acceptance Criteria — All Must Pass
+Student Registration
+Valid data creates account; duplicate email returns 409 error; password stored as bcrypt hash in DB — never plain text
+Student Login
+Correct credentials return JWT and user object; wrong password returns 401 with message; JWT stored in localStorage on success
+Activity Logging
+Form submission saves to MongoDB; activity appears in list immediately; quantity 0 or >200 blocked client and server side
+Weekly Bar Chart
+Correct data for Mon–Sun of current week rendered; updates within 1s of new activity being logged
+Category Pie Chart
+All 4 categories shown; hover shows exact totals; empty state (no activities) handled gracefully without crash
+Streak Counter
+Increments for consecutive active days; resets to 0 if yesterday had no activity; real-time from API
+Admin Student List
+All registered students visible; Last Active Date correct; inactive students (0 activity in 7 days) highlighted amber
+Admin Task Creation
+Task saved to MongoDB with all fields; visible to students on /student/tasks; Expired status shown after deadline passes
+Admin Analytics
+Summary stat cards show correct counts; cohort chart aggregates all students' data correctly; leaderboard top-10 accurate
+Role Separation
+Student JWT cannot access /api/admin/* routes — returns 403; Admin JWT can access all routes
+Protected Routes
+Navigating to /student/dashboard or /admin/dashboard without JWT redirects to /login immediately
+Responsive UI
+All pages usable at 375px mobile width; no horizontal overflow scroll; all buttons comfortably tappable (min 44px touch target)
+16. Risk Register
+Risk
+Likelihood
+Mitigation Strategy
+MongoDB local connection fails
+Low
+Use MongoDB Atlas free tier (M0 cluster) as immediate fallback; update .env MONGO_URI
+CORS errors between Vite:5173 and Express:5000
+Medium
+Add cors({ origin: 'http://localhost:5173', credentials: true }) in server.js from Hour 1
+JWT expiry causes confusion during demo/testing
+Medium
+Set expiresIn: '24h' during development; display clear error message and redirect on 401
+Recharts not rendering on first load
+Low
+Wrap chart components in React.lazy + Suspense; add fallback div with loading text
+5-hour sprint time overrun
+Medium
+Priority order: Auth > Activity Logging > Charts > Admin panel > Analytics. Cut analytics last if needed
+Mongoose schema mismatch after model changes
+Low
+Drop and recreate dev DB collections freely; add indexes on email and studentId fields for performance
+Student accidentally accesses admin routes in UI
+Low
+Role check in ProtectedRoute redirects wrong-role access to their correct dashboard
+17. Constraints & Out-of-Scope
+17.1 Hard Constraints
+No paid APIs, SaaS services, or third-party tools that require billing or API keys.
+No real-time WebSocket features in MVP — standard REST polling is sufficient.
+No file uploads (profile pictures, resume PDFs, certificates) in MVP scope.
+No email/SMS notifications, OTP, or password reset flows in MVP.
+No cloud deployment required — must function fully on localhost for the 5-hour sprint.
+17.2 Post-MVP Backlog (Phase 2)
+Placement Coordinator role with exportable PDF readiness reports.
+Real-time WebSocket notifications when admin assigns a new task.
+LeetCode / HackerRank API integration to auto-import solved problem counts.
+AI-generated readiness score and personalized gap analysis recommendations.
+Email OTP verification and password reset flow.
+Mobile app (React Native) — web-first for MVP, native app for Phase 2.
+Dark mode toggle and user-customizable weekly goal targets per category.
+Appendix: UI Color Reference
+Category / Element
+Color (Hex)
+Usage
+Coding
+#3B82F6 (Blue-500)
+Category badge, pie chart segment, progress bar fill, chart bar color
+Aptitude
+#10B981 (Emerald-500)
+Category badge, pie chart segment, progress bar fill, chart bar color
+Core Subjects
+#F59E0B (Amber-500)
+Category badge, pie chart segment, progress bar fill, chart bar color
+Soft Skills
+#8B5CF6 (Violet-500)
+Category badge, pie chart segment, progress bar fill, chart bar color
+Active Status
+#22C55E (Green-500)
+Student table status dot for active students
+Inactive Status
+#F97316 (Orange-500)
+Student table status dot + row highlight for inactive students
+Primary Brand
+#1F4E79 (Dark Blue)
+Navbar background, H1 headings, primary CTA buttons
+Secondary Brand
+#2E75B6 (Medium Blue)
+H2 headings, table header rows, link colors, divider lines
+Background
+#F8FAFC (Slate-50)
+Main page background for clean, light feel
+Card Background
+#FFFFFF
+Dashboard cards, table rows, form panels
+— End of Document —
+This PRD serves as the complete blueprint for building the Smart Placement Preparation Tracker MVP. All functional requirements, API contracts, database schemas, component breakdowns, and sprint plan defined here should be treated as the single source of truth during development.
